@@ -1,22 +1,20 @@
 "use client";
-import React, { useState } from "react";
+import { Column, INITIAL_COLUMNS, Task } from "@/constants/mockData";
 import {
   DndContext,
-  DragEndEvent,
-  DragOverEvent,
   DragOverlay,
   PointerSensor,
-  useSensor,
-  useSensors,
   closestCorners,
   defaultDropAnimationSideEffects,
+  useSensor,
+  useSensors,
 } from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
-import { INITIAL_COLUMNS, Column, Task } from "@/constants/mockData";
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
+import { CreateTaskModal } from "./CreateTaskModal";
 import { KanbanColumn } from "./KanbanColumn";
 import { TaskCard } from "./TaskCard";
-import { CreateTaskModal } from "./CreateTaskModal";
-import { createPortal } from "react-dom";
+import { arrayMove } from "@dnd-kit/sortable";
 
 export const KanbanBoard = () => {
   const [columns, setColumns] = useState<Column[]>(INITIAL_COLUMNS);
@@ -37,7 +35,7 @@ export const KanbanBoard = () => {
 
     //variable currentDraggingElement is storing the data of the element that is being dragged
     let currentDraggingElement = event.active.data.current;
-
+    console.log("currentDraggingElement", event);
     //if the currentDraggingElement has the type of Task then set the activeTask to the currentDraggingElement
     if (currentDraggingElement && currentDraggingElement?.type === "Task") {
       setActiveTask(currentDraggingElement.task);
@@ -47,23 +45,67 @@ export const KanbanBoard = () => {
   }
 
   const handleDragOver = (event: any) => {
-    //destructuring the active and over from the event
-    // active tells us about the element which is being dragged
-    // over tells us about the element on which the active element is being dragged
     const { active, over } = event;
-
-    //if the over element is null then return
-    //  means that card is over the void and there is no specific column or card over which it is dragged
-
     if (!over) return;
 
-    console.log("active for drag over ", active);
-    console.log("over for drag over ", over);
-    //variables to store the id's of the active and over element
-    const activeid = active.id;
-    const overid = over.id;
+    const activeTaskData = active?.data?.current?.task;
+    if (!activeTaskData) return;
 
-    
+    const isOverTask = over?.data?.current?.type === "Task";
+    const destinationColumnId = isOverTask
+      ? over?.data?.current?.columnId
+      : over.id;
+
+    if (destinationColumnId === undefined) return;
+
+    setColumns((prev) => {
+      // ✅ find sourceColumnId from current state, not stale event data
+      const sourceColumnId = prev.find((col) =>
+        col.tasks.some((t) => t.id === activeTaskData.id),
+      )?.id;
+
+      if (!sourceColumnId || sourceColumnId === destinationColumnId)
+        return prev;
+
+      return prev.map((col) => {
+        if (col.id === sourceColumnId) {
+          return {
+            ...col,
+            tasks: col.tasks.filter((t) => t.id !== activeTaskData.id),
+          };
+        }
+        if (col.id === destinationColumnId) {
+          if (isOverTask) {
+            const overTaskIndex = col.tasks.findIndex((t) => t.id === over.id);
+            const updatedTasks = [...col.tasks];
+            updatedTasks.splice(overTaskIndex, 0, {
+              ...activeTaskData,
+              columnId: destinationColumnId,
+            });
+            return { ...col, tasks: updatedTasks };
+          }
+          return {
+            ...col,
+            tasks: [
+              ...col.tasks,
+              { ...activeTaskData, columnId: destinationColumnId },
+            ],
+          };
+        }
+        return col;
+      });
+    });
+  };
+
+  const handleDragEnd = (event: any) => {
+    const { active, over } = event;
+
+    if (!over) {
+      setActiveTask(null);
+      return;
+    }
+    setActiveTask(null);
+    // console.log("columns state", updatedColumns);
   };
 
   // function handleDragOver(event: DragOverEvent) {
@@ -227,7 +269,7 @@ export const KanbanBoard = () => {
           collisionDetection={closestCorners}
           onDragStart={handleDragStart}
           onDragOver={handleDragOver}
-          // onDragEnd={handleDragEnd}
+          onDragEnd={handleDragEnd}
         >
           {columns.map((column, index) => (
             <React.Fragment key={column.id}>

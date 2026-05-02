@@ -18,6 +18,7 @@ export const TaskCard = ({ task }: { task: Task }) => {
     data: {
       type: "Task",
       task,
+      columnId: task.columnId,
     },
   });
 

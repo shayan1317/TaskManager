@@ -5,6 +5,7 @@ export interface Task {
   tags: string[];
   comments: number;
   attachments: number;
+  columnId: number;
 }
 
 export interface Column {
@@ -16,23 +17,25 @@ export interface Column {
 export const INITIAL_COLUMNS: Column[] = [
   {
     id: 0,
-    title: "Pending",
+    title: "To Do",
     tasks: [
       {
-        id: 1,
+        id: 0,
         title: "Initial Research",
         description: "Market analysis for the new Q4 roadmap features.",
         tags: ["Research"],
         comments: 4,
         attachments: 2,
+        columnId: 0,
       },
       {
-        id: 2,
+        id: 1,
         title: "Design System Audit",
         description: "Reviewing the current components for consistency.",
         tags: ["Design"],
         comments: 2,
         attachments: 0,
+        columnId: 0,
       },
     ],
   },
@@ -41,12 +44,13 @@ export const INITIAL_COLUMNS: Column[] = [
     title: "In Progress",
     tasks: [
       {
-        id: 3,
+        id: 2,
         title: "Auth Implementation",
         description: "Setting up JWT and cookie management for the app.",
         tags: ["Dev"],
         comments: 8,
         attachments: 1,
+        columnId: 1,
       },
     ],
   },
@@ -61,6 +65,7 @@ export const INITIAL_COLUMNS: Column[] = [
         tags: ["Design"],
         comments: 0,
         attachments: 5,
+        columnId: 2,
       },
     ],
   },
